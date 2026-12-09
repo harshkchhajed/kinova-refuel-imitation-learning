@@ -141,7 +141,22 @@ def render_frame():
 def rgb(k):
     d = anns[k].get_data()
     d = np.asarray(d) if d is not None else None
-    return d[:, :, :3] if d is not None and d.size else None
+    return d[:, :, :3].copy() if d is not None and d.size else None   # COPY: the annotator buffer is reused (independent review M2)
+
+
+def settle_render(max_n=8, tol=2.0):
+    """Frame-0 image after a jump (setup ticks or a new replay episode render nothing): render_frame() until two reads
+    differ by < tol grey levels (40x30 INTER_AREA mean abs), at most max_n times. Returns the number of render_frame()
+    calls (independent review phase 3 M1: one call left frame 0 4.7-57 grey levels off)."""
+    def small():
+        return cv2.resize(cv2.cvtColor(rgb('wrist'), cv2.COLOR_RGB2GRAY), (40, 30), interpolation=cv2.INTER_AREA).astype(np.float32)
+    render_frame(); prev = small()
+    for n in range(2, max_n + 1):
+        render_frame(); cur = small()
+        if float(np.abs(cur - prev).mean()) < tol:
+            return n
+        prev = cur
+    return max_n
 
 
 def set_port(Pn, yaw):

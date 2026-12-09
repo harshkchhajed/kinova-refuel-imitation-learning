@@ -48,7 +48,7 @@ def run(ep):
     e.recording = True; e.force_on = True; seg_contact.seg_controller(E, e, True)
     e.rel0 = np.linalg.inv(E.CH_EE.fk(q)) @ Tc; e.t_start = E.world.current_time
     if E.args.render:
-        E.render_frame()                       # frame 0 image = the start state (setup ticks render nothing)
+        E.settle_render()                      # frame 0 image = the start state (setup ticks render nothing)
     e.begin('replay'); e.record()
     acts = actions(z); sgn = seg_contact.lock_sign(E, e.q_cmd); at_open = None
     for act in acts:

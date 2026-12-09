@@ -4,7 +4,7 @@ The owner's split (12-08): a scripted sequencer does search, pick, carry and coa
 only standoff -> insert -> lock (+30 deg) -> release. Phase 3 records that SEGMENT from randomized starts, with every
 listed review axis randomized per episode, and adds tools for the review gates (G1 open-loop replay, held-out sets).
 
-Read-only snapshot of the phase 3 git repo at bb107c6 (2026-12-08, still in development).
+Read-only snapshot of the phase 3 git repo at 191daf9 (2026-12-09, still in development).
 
 Public copy: `out/`, `sheets/` (except `sheets/dev4/`), `real_ref/`, `env/`, `assets/cad/`, `assets/meshes/` and the
 internal review notes are referenced below but NOT included. See the top-level README for what you need to supply.
@@ -12,7 +12,10 @@ internal review notes are referenced below but NOT included. See the top-level R
 Phase 2 base: `PHASE2_BASE.txt` (rsync copy, md5 list, re-sync notes). Copied phase 2 files stay as copied (their README: `phase2/README.md`); phase 3 is in
 new files.
 
-Status: AT THE REVIEW GATE, not self-approved. Results below.
+Status (12-09): the batch is recorded, rendered and converted, and ACT training on it is in progress (`../train_p3/`).
+Stage A of the batch: 386 of 400 train seeds passed (96.5 %); 7 seeds failed setup at the start IK and left no
+folder. The closed-loop runner (`policy_run.py`, `policy_server.py`) passed its smoke test 3 of 3 with the expert's
+recorded actions (lag 0). No learned policy has been evaluated in closed loop yet. Older results below.
 
 ## How to run (tmux `kinova_p3_*`)
 
@@ -135,7 +138,7 @@ Throughput (segment episodes of 37-68 s sim; old expert for the benchmark runs, 
 | live, 3 processes, GPU 2 | bench live_3 | 30.0 | NO: lag test passed at the start, but seed 500 frames 1-2 and 406-470 match the serial run one frame LATER | 7.7 GB GPU 2; not usable |
 | physics only, 4 processes, GPU 1 (CPU PhysX) | split_4 physics | 88 | dt yes, no images | qpos bit-identical across runs and process counts |
 | physics only, 6 processes | split_6 physics | 80 | dt yes | CPU saturated (load 38+ on 32 threads) |
-| replay render, 1 process, GPU 2 | split_4 render, 16 renders | 52.9 renders/h | match: RESULT_MATCH | 67 s per 496-frame render |
+| replay render, 1 process, GPU 2 | split_4 render (16) / gate_replay (15) | 52.9 (4 physics processes beside it) / 68.6 (alone) renders/h | yes: lag test 0; wrist median 1.2-1.8 grey levels vs live after frame 0 | 52-67 s per render |
 
 Split method = 4 physics processes (88/h) feeding 1 render process (53 renders/h): 53 image episodes/h with one look
 per trajectory, about 3.3x live serial. Only valid if the replay frames match live frames (match test below).
@@ -156,18 +159,47 @@ Split renderer bug (fixed 12-08): the kinematic cap posed through the rigid-body
 frames had no cap (bench match: wrist mean diff 19.4 vs live, ext 1.6). It is now posed through its USD xform, as in
 phase 2's replay_video.py. The split_4 render TIMING stands; its images are invalid.
 
-RESULT_IMAGES
+Review-gate episodes with images (final expert, GPU 2, one process at a time, 12-08 21:49-22:23):
+- live (`out/v0_real/gate_live/`, `--lagtest` lag 0): seeds 1000, 1001, 1004, 1005, 1006, 5/5 success, 544 / 442 /
+  367 / 376 / 379 frames, physics identical to the physics-only gate20b run of the same seeds;
+- split (`out/v0_real/gate_replay/`): the same 5 trajectories rendered under looks 0, 1, 2 (15 renders, 787 s, 68.6
+  renders/h, lag test 0). Look 0 vs live, frames after the start: wrist median 1.2-1.8 and p95 1.6-2.1 grey levels,
+  ext median 1.0-1.3. Frame 0 differs (41-88): a LIVE-recorder bug, setup ticks render nothing, so live frame 0 (and
+  frames up to the camera delay, s1004 delay 2: frames 0-2) showed the home-pose warm-up image. Fixed in segment.py and
+  rollout.py (render before frame 0). `jobs/gate_live2.sh` (seeds 1000, 1004, lag 0, both success): frame 0 now 8-10
+  grey levels from the replay instead of 67-88, all later frames median 1.2-1.6; the first render after the big scene
+  change is still a little off, so the recorder now renders 4x before frame 0 (not re-run).
+- videos: `out/v0_real/videos/gate_*.mp4` (not included).
+
+## Batch (after the independent phase 3 review, 12-08 night)
+
+`jobs/batch.sh` in tmux `kinova_p3_batch` on the server: `phys A B C` (GPU 1, 4 processes x 10 seeds) and, after the
+M1/M2 smoke (`jobs/smoke_m12.sh`, `tools/smoke_check.py`), `render D E` (GPU 2, 1 process x 20 renders, `--looks 0
+--lagtest`, successes only, waits while any foreign process is on GPU 2, logs GPU 2 apps every 60 s to
+`out/v0_real/batch/gpu2_apps.log`). A = train seeds 2000-2399, B = the 80 held-out starts, C = nominal 3000-3049,
+D = renders of A, E = renders of C. Driver log `out/v0_real/batch/driver.log` (one line per chunk with its exit code),
+chunk windows `render_chunks.txt`, split `split.json` (val = seed % 10 == 0, 900000+ eval only). Stops after 2 failed
+chunks in a row, a failed lag test or < 200 GB free (`STOPPED` file).
+M1: every first frame is settled (`p3env.settle_render`: render_frame until two reads differ < 2 grey levels, max 8;
+labels `frame0_settle_renders`). M2: `p3env.rgb()` returns a copy (the stored history was a view of the annotator
+buffer, so delays came out 1 frame short). Smoke (`jobs/smoke_m12.sh`): run 2 PASS (frame 0 5/5, delay 5/5, live median
+1.23-1.82 from frame 3); run 1 FAILED the live match (3.8-6.9): for the whole process the ARM stayed frozen in the
+renders while the cap and the wrist camera moved, and the lag test passed (cause unknown; it started 2 min after
+stage A launched 4 physics processes). Guard in `render_replay.py`: an arm-render check (standoff vs joint_1 + 1.2 rad,
+ext 40x30 change >= 0.8 grey levels; good renders 1.8-2.2, a frozen arm about 0.3) at process start and end and before
+and after EVERY episode; a failing episode is renamed `.suspect` and fails the chunk. Per render
+`render_checks.jsonl` logs both checks and the 1 s window correlation of ext change and joint motion (logged only: it
+does not separate run 1 from run 2, 0.21 against 0.21).
 
 ## Open problems
 
-- Floor impact: one 30.5 N single-step axial peak at 4.8 mm/s (eval heldout_look s902000) before the fix; the expert
-  now pushes at 2 mm/s in the last 3 mm (owner 12-08). NOT YET RUN: recheck s902000 and rerun gate20 when the server
-  is back. (Both were done later the same night: see gate20b above.)
 - Parallel live rendering breaks lag 0. Only one render process on GPU 2 at a time; the lag test at start does not
   catch mid-episode lag. The replay renderer has the same frame procedure; its match against live decides the split.
 - md5 of a fixed seed differs between runs (path tracer + denoiser): replay vs live is compared by pixel difference.
 - Dock yaw limited to -10..+6 deg (real-branch joint_4 limit at the start); the real arm has the same limit.
-- Physics randomization added offline (12-08), first run in gate20b above. Bore radius
-  and dock give are still not randomized (need mesh scaling / a compliant dock).
+- Bore radius and dock give are not randomized (need mesh scaling / a compliant dock); friction 0.28-0.42 and gripper
+  effort 1.5-2.5 N m are narrower than the overall review asked (widen once the lab numbers exist).
+- independent review phase 3 should-fixes: deadband draw (70 % in 0.5-1.5 mm if G2/G3 show ~2 mm entry offsets), a test tying
+  seg_convert actions to seg_data actions, a per-frame lag check in the replay loop, the closed-loop eval cost (16/h).
 - The close centring (4.4-5.0 mm) is the replayed real grasp missing the sim cap by a fixed amount, as in phase 2.
 - Forces are normal-only (contact force matrix, no friction), as in phase 2.

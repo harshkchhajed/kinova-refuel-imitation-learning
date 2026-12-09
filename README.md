@@ -9,17 +9,16 @@ randomized demonstrations for a hybrid policy.
 
 ## How the project went
 
-I started from the course team's vision-based pipeline (ArUco tags + position-based visual servoing). I fixed its
-failure modes on the real robot:
+I started from the course team's vision-based pipeline (ArUco tags + position-based visual servoing) and found
+its failure modes on the real robot:
 
-- open the gripper before every pick (a stale closed gripper caused false picks);
-- a grasp gate on the peak finger reading during close-and-lift;
-- state resets between runs;
-- a dock-moved check.
+- On the 12-07 real demos, the wrapper around the pipeline opened the gripper before every pick (a stale closed
+  gripper had caused false picks), gated the grasp on the finger reading, and reset state between runs. The gate
+  that ran then read the finger after the lift; the peak-reading version is in the Jazzy build only.
+- Afterwards I designed a dock-moved check and a payload (false-pick) check that combines the gripper reading and
+  the wrist image. Both are unit-tested in a ROS 2 Jazzy build and have NOT run on hardware.
 
-I also designed a payload (false-pick) check that combines the gripper reading and the wrist image. It is
-unit-tested in a ROS 2 Jazzy build but not yet run on the robot. That pipeline and these fixes live in the team's
-repository and are not part of this one.
+That pipeline and this work on it live in the team's repository and are not part of this one.
 
 Then I took the imitation-learning path:
 
@@ -27,7 +26,8 @@ Then I took the imitation-learning path:
    points (details below).
 2. An Isaac Sim replica of the real setup (`isaac/phase1`), a scripted expert with a recorder in the real episode
    format (`isaac/phase2`), and randomized demonstrations for a hybrid policy: scripted approach plus a learned
-   insert and lock (`isaac/phase3`). The hybrid policy is in progress; no trained hybrid result is claimed here.
+   insert and lock (`isaac/phase3`), and ACT training on that data (`isaac/train_p3`). Training is in progress;
+   no learned-policy result is claimed here.
 
 There is no reinforcement learning in this repository.
 
@@ -38,7 +38,8 @@ There is no reinforcement learning in this repository.
 | Gazebo (Humble + Fortress) sim, data engine, LeRobot converters, ACT server and evaluation | `gazebo/` | done; ACT result is negative (0 of 6) |
 | Isaac phase 1: scene that matches the real setup, 7 versions, checks | `isaac/phase1/` | done and reviewed |
 | Isaac phase 2: scripted expert and recorder | `isaac/phase2/` | 10 of 10 recorded episodes passed; snapshot of commit d7971ec |
-| Isaac phase 3: randomized segment demos, open-loop replay, segment converter | `isaac/phase3/` | in development; read-only snapshot of commit bb107c6 (2026-12-08), at its review gate |
+| Isaac phase 3: randomized segment demos, batch, open-loop replay, closed-loop runner, segment converter | `isaac/phase3/` | in development; read-only snapshot of commit 191daf9 (2026-12-09) |
+| ACT training scripts for the phase 3 data | `isaac/train_p3/` | training in progress; snapshot of commit b288310, no results |
 | Isaac Sim notes and traps | `docs/PLAYBOOK.md` | working notebook |
 
 ## Results (simulation only, numbers from the folder READMEs and docs)
@@ -70,8 +71,12 @@ Isaac phase 2 (`isaac/phase2/README.md`, run rec10b, one start pose, one dock po
 - Episodes pass the format check against the team's real episode (same keys, frame timing and JPEG encoding), and
   the LeRobot features are identical for sim and real.
 
-Isaac phase 3 (`isaac/phase3/README.md`, at the review gate):
+Isaac phase 3 (`isaac/phase3/README.md`):
 
+- Batch, stage A: 386 of 400 randomized train seeds passed (96.5 %); 7 seeds failed setup at the start IK and left
+  no episode. The passing episodes were rendered and converted into the training datasets.
+- Closed-loop runner smoke test with the expert's recorded actions: 3 of 3 locks, lag 0. This tests the
+  environment side only. No learned policy has been run in closed loop yet.
 - gate20b: 20 of 20 randomized segment episodes passed. Max per-step force 19.5 N, lock turn after release at least
   26.2 deg, every locked cap held under a 5 N pull.
 - Open-loop replay of the training actions (G1): 10 of 10 locks for both action definitions.
@@ -120,6 +125,7 @@ The fuel-part CAD, the Kinova robot model, the team's pipeline and every real re
 | `GPU` | GPU index per run; defaults (1) match the 3-GPU machine this was built on, use `GPU=0` on a single GPU |
 | `TIMEOUT`, `LOG`, `NOWAIT` | optional, for the phase 2 and 3 launchers (`LOG` also for phase 1's `run.sh`) |
 | `PHASE1_REPO` | only for `tools/resync_phase1.sh` |
+| `DATASET_DIR`, `TRAIN_DIR` | converted segment datasets and training outputs, for `isaac/train_p3` and some phase 3 jobs |
 | `KINOVA_REFUEL_SIM_TOOLS` | where `to_lerobot.py` lives for `tools/lerobot_adapter.py` (default: `gazebo/tools`) |
 
 ## Robot model

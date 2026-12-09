@@ -1,6 +1,6 @@
 """Phase 3 per-episode randomization: SAMPLING only (numpy, no Isaac; look_apply.py puts the values on the stage).
 
-Ranges = independent overall review 12-08, section 3 table. Every axis is drawn independently from the episode seed; the
+Ranges = independent review overall review 12-08, section 3 table. Every axis is drawn independently from the episode seed; the
 values go to labels.sim.rand verbatim. Two independent streams:
   phys (seed): dock pose, in-hand pose, start error at the standoff  -> changes the physics trajectory
   look (seed, look_id): light, materials, cap colour, tags, wrist camera, clutter -> images only (the split method

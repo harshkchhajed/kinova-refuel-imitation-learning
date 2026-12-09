@@ -36,7 +36,7 @@ def run_episode(seed, repeat=0):
             e.rel0 = np.linalg.inv(E.CH_EE.fk(E.q_meas()[E.ARM])) @ E.cap_T()
             e.t_start = E.world.current_time                                        # t = s since the segment start
             if args.render:            # setup ticks render nothing: without this, frame 0 showed the home-pose warm-up
-                E.render_frame()
+                e.notes['frame0_settle_renders'] = E.settle_render()   # one render_frame left frame 0 8-10 off (gate_live2)
             e.begin('insert'); e.record()                                           # frame 0 = the start state
             ok, text = seg_contact.insert(E, e, ph['expert']); e.end(ok, text)
             if not ok:
@@ -98,6 +98,7 @@ def finish(e, rec, rand, fail):
          'tip_off_axis_at_face_mm': None if e.face_lat is None else round(e.face_lat, 3),
          'insert': e.notes.get('insert'), 'lock': lk, 'keying_gate': e.notes.get('keying_gate'),
          'wall_contact': e.notes.get('wall_contact'), 'fingers_stalled_frame': e.notes.get('fingers_stalled_frame'),
+         'frame0_settle_renders': e.notes.get('frame0_settle_renders'),
          'force_peaks_per_step_N': {k: {'axial_abs': round(v[0], 2), 'lateral': round(v[1], 2)} for k, v in e.F_steps_peak.items()},
          'force_def': 'contact force matrix (NORMAL forces only, no friction) of lock + box + panel on the cap: axial = along the port axis, lateral = the rest; max over physics steps',
          'depth_mm': lk.get('depth_mm'), 'turn_deg': lk.get('cap_turn_deg'), 'post_release': pr,
