@@ -1,0 +1,272 @@
+# Phase 1 refuel scene (Kinova Gen3 Lite, cap 1 -> dock 2), Isaac Sim 6.2.
+# Frame: everything in the robot base_link frame (x forward, y left, z up, metres, radians unless *_deg).
+# Provenance tags: [TEAM] team repo config, [REAL] measured on the real run real_team_001, [CAD] part STL,
+# [FIT] fitted from the real frames (tools/*.py, offline), [ASSUMED] guess: measure on the real setup.
+
+paths:
+  assets: ${REFUEL_ASSETS}            # env var, see the top-level README
+  robot_usd: ${REFUEL_ASSETS}/gen3_lite/gen3_lite_2f/gen3_lite_2f.usda   # URDF converter output
+  robot_urdf: ${REFUEL_ASSETS}/gen3_lite/gen3_lite_2f.urdf               # numpy FK cross-check
+  tag_dir: assets          # relative to phase1/: textures (ArUco PNGs from laptop OpenCV 4.5, procedural textures)
+  # scene USD: out/<version>/refuel_scene.usd
+
+physics:
+  dt: 0.008333333          # 120 Hz [ASSUMED] (real control/recording is 10 Hz)
+  gravity: -9.81
+  solver: TGS
+  position_iterations: 32  # articulation + cap
+  velocity_iterations: 1  # TGS: 1 is the usual setting (review 12-08; was 4)
+  enable_ccd: false
+  # PhysX GPU dynamics off (CPU solver). 12-08: the first axis-insertion jam blamed on the SDF was the lock
+  # rotation bug (bore along +y); with GPU dynamics on, the gripper did not stall on the cap (fingers closed to 0.80
+  # and knocked it over), with CPU dynamics it grasps. The SDF is active on the CPU path: the cap enters 60 mm with
+  # its side arm, which a convex hull could not (hull would stop at 24 mm).
+  gpu_dynamics: false
+
+table:                     # [TEAM] refuel_grasp_hw/config/arm_services.yaml: table_top_z -0.043, xy box, 5 cm thick
+  top_z: -0.043
+  min_xy: [-0.30, -0.80]
+  max_xy: [1.00, 0.80]
+  thickness: 0.05
+  look: {color: [0.42, 0.22, 0.09], roughness: 0.5}   # [ASSUMED] wood, albedo tuned so the wrist render matches real f10 table pixels
+  top_texture: {texture: tex_wood_light.png, wrap: repeat, repeat: [3, 4], roughness: 0.5}   # grain, same mean colour
+  friction: [0.5, 0.4]        # static, dynamic [ASSUMED]
+ground_z: -0.763              # [ASSUMED] floor 0.72 m below the table top
+room:                         # [ASSUMED] plain lab walls + one dark cabinet seen by the side camera (real ext frames)
+  x_min: -1.5
+  x_max: 2.5
+  y_half: 2.5
+  height: 2.6
+  wall_look: {color: [0.80, 0.81, 0.82], roughness: 0.9}
+  floor_look: {color: [0.45, 0.45, 0.46], roughness: 0.8}
+  props:
+    - {lo: [-0.95, -1.25, -0.763], hi: [-0.35, -0.75, 1.10], look: {color: [0.20, 0.29, 0.30], roughness: 0.6}}
+
+lighting:                  # [ASSUMED] tuned by eye against the real frames (real room: overhead fluorescent tubes)
+  dome_intensity: 1000.0  # RTX units; bright diffuse lab light
+  dome_color: [1.0, 1.0, 1.0]
+  key: {type: rect, intensity: 9000.0, width: 1.2, height: 0.3, pos: [0.4, 0.0, 1.6], color: [1.0, 0.98, 0.95]}
+
+robot:
+  prim: /World/gen3_lite
+  variant: physx
+  articulation_root: /World/gen3_lite/Geometry/world/base_link
+  arm_joints: [joint_1, joint_2, joint_3, joint_4, joint_5, joint_6]
+  # Drives (USD angular units: stiffness N m / deg, damping N m s / deg). Review must-fix 2, tools/run_diag.sh
+  # (out/v0_real/drive_diag.jsonl): the old 0.12-0.30 deg static error was solver non-convergence under gravity,
+  # not drive softness: unchanged at stiffness 1000/5000, halved by 2x iterations or 240 Hz, zero with gravity off,
+  # 0.03 deg with armature 0.1. Settled: robot links without gravity (= the Kinova's own gravity compensation),
+  # URDF effort caps (1x), stiffness 300 / damping 30, armature 0.1 kg m2 on the arm joints.
+  # Damping (re-check 12-08): 30 N m s/deg was ~10x critical (0.1 s lag); critical = 2 sqrt(k I) with k 17190 N m/rad
+  # and I 0.1-0.4 kg m2 (armature 0.1 + link) is 1.5-2.9 N m s/deg, so 5 is ~2-3x critical.
+  arm_stiffness: 300.0
+  arm_damping: 5.0
+  arm_max_force: [10.0, 14.0, 10.0, 7.0, 7.0, 7.0]   # [URDF] effort limits
+  robot_gravity: false
+  armature_joints: {joint_1: 0.1, joint_2: 0.1, joint_3: 0.1, joint_4: 0.1, joint_5: 0.1, joint_6: 0.1}
+  # Gripper: ONE driven joint like the real one ('right_finger_bottom_joint', 0 open .. ~0.8 closed [TEAM]).
+  # URDF mimics (coupled with PhysxMimicJointAPI, PhysX solves them as constraints):
+  #   left_finger_bottom_joint = 1.0 * q ; right/left_finger_tip_joint = -0.276 * q - 0.1 rad
+  gripper_joint: right_finger_bottom_joint
+  gripper_limits: [0.0, 0.85]          # URDF
+  gripper_stiffness: 20.0              # N m / deg [ASSUMED]
+  gripper_damping: 2.0
+  gripper_max_force: 2.0               # N m [ASSUMED] (~25-30 N at the pads): real gripper stalls on contact at max effort
+  gripper_closed_target: 0.80          # [TEAM] team closes toward 0.70-0.81 and stalls on the cap
+  mimic:
+    left_finger_bottom_joint: {gearing: -1.0, offset: 0.0}    # q_mimic + gearing*q_ref + offset = 0
+    right_finger_tip_joint: {gearing: 0.276, offset: 0.1}
+    left_finger_tip_joint: {gearing: 0.276, offset: 0.1}
+  finger_links: [right_finger_prox_link, right_finger_dist_link, left_finger_prox_link, left_finger_dist_link]
+  finger_friction: [1.0, 0.9]          # [ASSUMED] rubber pads
+  # Finger contact offsets: the finger colliders sit in instanced prototypes of the converted asset. De-instancing
+  # them to author offsets (tested 12-08) broke the finger contacts (fingers closed through the cap to 0.80), so they
+  # stay instanced with PhysX default offsets; the lock and the cap carry explicit offsets.
+  finger_deinstance: false
+  finger_contact_offset: 0.002         # used only if finger_deinstance is true
+  finger_rest_offset: 0.0
+  ee_link_mass: 0.01                   # end_effector_link has no inertial in the URDF (PhysX warned 'negative mass')
+  home_deg: [0, 0, 90, -90, -90, 90]   # [TEAM] robot_hw.yaml search/home joints
+
+dock:                      # dock 2 = white lock on a white box, cardboard tag panel behind it
+  port_entry: [0.647, -0.161, 0.344]   # [TEAM] depth port tracker (real_team_001 era), base_link
+  port_axis: [-1.0, 0.0, 0.0]          # [TEAM] port axis toward the robot, yaw ~0
+  # [CAD] lock_2.obj welded (404 shared vertices, closed manifold) + refined to <= 2 mm edges by tools/prep_meshes.py
+  # (178k triangles: the cap SDF is tested against the lock's vertices, so the bore needs dense sampling).
+  lock_obj: assets/meshes/lock_2_w.obj      # mm, z = 0 entry face, -85 back
+  friction: [0.35, 0.30]               # [ASSUMED] PLA on PLA (review: 0.65 pair was high)
+  contact_offset: 0.002
+  rest_offset: 0.0
+  yaw_deg: 0.0                         # dock yaw about z through the port entry (dock frame u = into the dock, v = left, w = up)
+  # lock_2.obj frame -> base_link: lock +z (out of the bore) = -x, lock +y (keyway, up) = +z, lock +x = -y.
+  # [CAD] keyway = the slot at lock +y (no wall vertices at 80-100 deg), flat foot at lock y = -40.12 mm.
+  # Listed as the lock x, y, z axes in base_link; the code stacks them as matrix COLUMNS (.T). Bug fixed 12-08: the
+  # first Phase 1 build used them as rows, so the bore pointed along +y (found by the insertion test).
+  lock_rot_cols: [[0, -1, 0], [0, 0, 1], [-1, 0, 0]]
+  lock_look: {color: [0.93, 0.93, 0.91], roughness: 0.5}
+  # Lock collision: STATIC SDF (from the welded + refined lock mesh, resolution 512 over 85 mm, ~0.17 mm voxels).
+  # 12-08 evidence (insertion_check, sheets/bore_sections.png, tools/cap_lock_overlap.py): with the lock as a plain
+  # static triangle mesh against the SDF cap, contacts were one-sided: +5/+7/+10 mm lateral starts pushed the cap
+  # 1.9 mm INTO the +y wall and jammed at 42 mm, while -y offsets held at the 2.4 mm clearance; the -30 deg twist
+  # passed through the keyway wall. Bore centre of the built collider = port entry within 0.07 mm, so the geometry
+  # was fine; the contact pair was not. With both sides SDF: symmetric (+-5 mm seat via the fillet, +-10 mm jam at
+  # the entry face) and the -30 deg twist is blocked at -7.6 deg (lug play in the 23 mm keyway).
+  # NOTE [CAD vs TEAM]: the STL has no 44 mm-radius lead-in (outer wall radius is 37.6 mm): not added. The CAD entry
+  # is NOT sharp: the bore opens from r 32.4 at 2.5 mm depth to r 34.9-35.1 at the face (2.6 mm fillet). MEASURE.
+  lock_collision: sdf
+  sdf_resolution: 512
+  bore_radius: 0.0323                  # [CAD] parts.json lock_2.bore_r 32.32 mm
+  bore_radius_wall: 0.0324             # [CAD] welded mesh: bore wall r 32.40-32.62 mm beyond the fillet
+  floor_depth: 0.060                   # [CAD] bore floor 60 mm below the entry face
+  # Side arm vs box (re-check 12-08): with the lug up the keyway the cap's side arm (mesh +x, opposite the lug) hangs
+  # DOWN to 63.5 mm below the cap axis, 23.5 mm below the lock foot, and at full depth sweeps 15-65 mm in front of the
+  # entry face. The real robot does the same: at frame 1075 the wrist image is rolled (image right = world +z), so
+  # the arm at image-left hangs down (first README misread it as horizontal). The cap and keyway orientation are
+  # right; the [ASSUMED] box was wrong (front edge 47 mm in front of the face). Box front edge now at the entry-face
+  # plane (u 0.0), so the arm clears it; all colliders stay on in every test.
+  box:                                 # [ASSUMED] white foam box; top = lock foot (port z - 40.12 mm), down to the table
+    u: [0.0, 0.12]                     # [ASSUMED] dock frame: front edge AT the entry-face plane (x 0.647), back 0.767; the
+                                       # lock foot sits fully on it and the hanging side arm clears it (see above)
+    v: [-0.239, 0.361]                 # y -0.40 .. 0.20
+    look: {color: [0.95, 0.95, 0.95], roughness: 0.9}
+  panel:                               # [ASSUMED] vertical cardboard behind the lock, on the box (plane x = port x + 0.085)
+    u: 0.085
+    thickness: 0.004
+    v: [-0.139, 0.261]                 # y -0.30 .. 0.10
+    top_z: 0.62
+    look: {color: [0.78, 0.58, 0.40], roughness: 0.9}
+
+tags:                       # DICT_4X4_50; black_frac = black square / white paper side (texture layout)
+  black_frac: 0.7142857
+  cap_tag: {id: 1, black: 0.040, texture: aruco_4x4_50_id1.png}     # [TEAM] perception_hw.yaml size_ids/values
+  dock_tag: {id: 2, black: 0.0501, texture: aruco_4x4_50_id2.png}
+  # [TEAM] port entry = tag centre + 13.0 cm right (seen from the robot, = -y), 12.0 cm down, 8.5 cm out (-x)
+  #  -> tag centre = port + [0.085, 0.13, 0.12] = [0.732, -0.031, 0.464]; tag x = -y, tag y = +z, normal -x.
+  #  (perception_hw.yaml 12-01 says 12.25 cm down; the brief's 12.0 is used.)
+  dock_tag_from_port: [0.085, 0.13, 0.12]
+
+cap:                        # cap 1, standing upright, tip down, blue head up, tag on top
+  # [CAD] cap_1.obj welded (864 -> 148 shared vertices, closed manifold), CAD triangles kept: the SDF is a grid, it
+  # does not need small triangles, and the refined (<= 3 mm, red-green) cap mesh made the grasp fail (fingers flipped
+  # or squeezed the cap out in 4 of 4 runs, 12-08); welded-only grasps (stall 0.644, slip 0.02 mm).
+  obj: assets/meshes/cap_1_weld.obj   # mm, z = 0 tip .. 200 head top
+  # [REAL] real_team_001 localize: tag at [0.4232, -0.1716, 0.1554] yaw -117.5 deg (on the table: mesh z = 0 at top_z)
+  xy: [0.4232, -0.1716]
+  tag_yaw_deg: -117.5
+  # [TEAM, ASSUMED] grasp_hw.yaml lug_angle_in_pipe_deg = 90: lug (mesh -x) along tag +y -> tag x = mesh +y,
+  # so mesh yaw = tag yaw - 90 deg. Check the side arm / lug direction in the wrist renders against the real frames.
+  mesh_yaw_from_tag_deg: -90.0
+  mass: 0.1                 # [ASSUMED] weigh it
+  # In-hand pose (review must-fix 3, tools/fit_inhand.py on real wrist frames 1075/1300/1560, blue-head silhouette
+  # + tag paper occluder). Nominal = FK at the real grasp frame 740 with the cap at its table pose: IoU 0.31, and at
+  # the real locked joints its tip would sit 5.7 mm off the port axis / 55 mm deep (impossible in a 2.3 mm bore).
+  # Free fit: IoU 0.93 but tip 15.6 mm off axis / 38 mm deep at the locked frame (also impossible): the image says
+  # 'cap ~16 mm nearer the camera' while FK + port + CAD say 'on the axis'. Their combination implies a port entry
+  # 21.7 mm nearer the robot than [0.647, -0.161, 0.344] OR a bigger real head / hand-eye range error. Used here:
+  # the fit CONSTRAINED to the port (tip 0.3 mm off axis, 58.7 mm deep at frame 1560, IoU 0.61): physically
+  # consistent, image half-way. MEASURE: photo of cap 1 in the closed gripper with a ruler; port to panel distance.
+  in_hand:
+    grasp_frame: 740
+    # [FIT] translation mm + rotation vector deg, applied in the CAP frame (z = tip -> head, toward the palm when held;
+    # y = along the pad width). (Labelled 'ee' before the re-check; the code always applied it in the cap frame.)
+    offset_capframe_mm_deg: [5.56, 0.75, -3.49, 1.92, -3.55, -1.37]       # constrained to the port (render_check 'held')
+    offset_free_fit_capframe_mm_deg: [4.62, -15.87, 16.09, 0.19, 0.99, 0.63]   # unconstrained (insert frames)
+    # Phase 2 per-episode in-hand range (re-check must-fix 2), from the nominal grasp (0) to the free fit (16 mm), in the
+    # cap frame: toward the palm = +z (cap slides deeper into the hand), along the pad = -y. The pick itself must
+    # PRODUCE it: sample the grasp offset at the pre-grasp (tool target on the head: deeper by 0-16 mm along the
+    # approach, shifted 0-16 mm along the pad width = tool y), close, then LOG the realised in-hand pose (cap in
+    # end_effector_link from ground truth) in every episode. Do not place the cap kinematically. Narrow the range after
+    # measurement item 1 (photo of cap 1 in the closed gripper with a ruler).
+    phase2_range_capframe_mm: {toward_palm_z: [0.0, 16.0], along_pad_y: [-16.0, 0.0]}
+  friction: [0.35, 0.30]    # [ASSUMED] painted PLA (review 12-08: PLA on PLA 0.2-0.4)
+  head_z_min: 0.140         # [CAD] head block = faces with z >= 140 mm (42.4 mm square, 60 mm long)
+  body_look: {color: [0.52, 0.54, 0.57], roughness: 0.5}   # grey print
+  head_look: {color: [0.06, 0.40, 0.72], roughness: 0.6}   # [REAL] blue painted head (wrist payload check uses the colour)
+  # Collision: SDF triangle mesh (dynamic). The tip (r 30 mm) must later slide into the r 32.3 mm bore with
+  # 2.3 mm clearance and the 10 mm lug down the keyway: a convex decomposition would bloat or bridge those
+  # features; an SDF keeps the real shape on a dynamic body. Fallback: convexDecomposition.
+  collision: sdf
+  sdf_resolution: 512       # ~0.4 mm voxels along the 200 mm cap vs 2.3 mm clearance
+  sdf_subgrid_resolution: 6
+  sdf_narrow_band: 0.01     # relative to the bounds
+  contact_offset: 0.002
+  rest_offset: 0.0
+
+cameras:
+  wrist:                    # RealSense D405 colour, rigid on end_effector_link
+    parent_link: end_effector_link
+    # [TEAM] hand-eye 12-05: end_effector_link -> camera_link
+    hand_eye_t: [-0.06080, 0.00903, 0.04891]
+    hand_eye_q_xyzw: [-0.000668, -0.706008, 0.000661, 0.708203]
+    # [ASSUMED] RealSense convention: camera_link x fwd, y left, z up -> colour optical z fwd, x right, y down,
+    # rpy (-90, 0, -90) deg, zero translation (D405 colour comes from the depth module).
+    link_to_optical_rpy_deg: [-90.0, 0.0, -90.0]
+    width: 640
+    height: 480
+    # [FIT] tools/fit_wrist_cam.py (review must-fix 4): 211 ArUco corner sets (tags 1 + 2) in real wrist frames vs
+    # FK + hand-eye. Centred principal point alone leaves a 6-7 px vertical bias (median 6.7 px). Two models remove
+    # it equally well: free principal point (cy 112.7 of 240, 2.94 px) or a ~2 deg rotation of the optical frame
+    # (2.88 px). Chosen: the ROTATION, i.e. a hand-eye error: the 12-05 hand-eye came from 15 samples with a
+    # 4-7 mm spread, which allows ~2 deg, while a RealSense factory principal point 14 px (at 640) off centre would
+    # be unusual. f = 197.5 px at 320x240 (395.0 at 640x480: HFOV 78.0, VFOV 62.8 deg). The cap tag alone fits
+    # f 188, the dock tag 202 (range error or a smaller cap tag print). [ASSUMED] until /camera_info is recorded.
+    fx: 395.0
+    fy: 395.0
+    optical_correction_rpy_deg: [-1.997, -0.334, 0.0]   # rotation of the optical frame about its x, y axes
+    near: 0.01
+    far: 20.0
+    out_size: [320, 240]    # [TEAM] recorder stores 320x240 JPEGs
+    # [TEAM] episode_recorder.py: cv2.resize (default INTER_LINEAR) 640x480 -> 320x240, BGR, JPEG quality 90
+    recorder: {interp: linear, jpeg_quality: 90}
+  side:                     # laptop webcam on the table, /ext_cam/image_raw
+    # [FIT] tools/fit_ext_cam.py: 8 hand-picked points in real ext frames (robot base, cap top/bottom, elbow,
+    # fingertips at 3 moments, panel foot) -> camera 1.1 m to the robot's LEFT (+y), slightly behind the base,
+    # 0.19 m above the table, looking at the work area 60.8 deg right of +x... rms 4.3 px. LOW CONFIDENCE:
+    # a near-edge-on view of the dock panel suggests the camera sits nearer x = 0.7. [ASSUMED] measure it.
+    pos: [-0.2461, 1.1202, 0.146]
+    yaw_deg: -60.83
+    pitch_deg: 15.55
+    width: 640
+    height: 480
+    fx: 423.3               # [FIT] (211.7 px at 320x240)
+    fy: 423.3
+    near: 0.05
+    far: 30.0
+    out_size: [320, 240]
+
+render:
+  mode: PathTracing         # 'RTX - Real-Time 2.0' renders black on this server
+  spp_per_frame: 16
+  warmup_frames: 40         # annotators need ~10-30 rendered frames
+  denoise: true
+
+# Dataset channels (review must-fix 3). Real trace: close stalls 0.636, relaxes to 0.52 in the carry, re-squeezed to
+# 0.69-0.71 for the whole insert (empty close 0.707), open reads -0.008..-0.055. A policy cannot use that position as
+# a command. Decision: ACTION gripper = binary (0 open, 1 close; the controller closes toward 0.80 and stalls on the
+# part, like the team's gripper_closed_position); OBSERVATION gripper = measured right_finger_bottom_joint position
+# clipped to [0, 0.85] (real negatives -> 0), plus the binary command. Phase 2 recorder writes both.
+dataset:
+  gripper_action: binary
+  gripper_closed_target: 0.80
+  gripper_obs: measured_position
+  gripper_obs_clip: [0.0, 0.85]
+  image_size: [320, 240]
+  rate_hz: 10
+  # First policy: wrist camera only. The side webcam pose is a low-confidence fit (8 hand-picked points; the dock
+  # panel shows face-on in sim, edge-on in the real view) and the sim background is an empty room: keep the side
+  # view out until its pose is measured and the background is randomized (review 12-08).
+  policy_cameras: [wrist]
+
+# Real reference moments (real_team_001 frame index): sim is posed at the recorded qpos of each.
+moments:
+  search: {frame: 10, held: false}       # home/search pose, camera straight down
+  pregrasp: {frame: 680, held: false}    # servo converged above the cap (gripper open)
+  standoff: {frame: 1075, held: true}    # cap aligned on the port axis, ~5 cm out
+  locked: {frame: 1560, held: true}      # after the +30 deg lock, before release
+# Table items seen in the real search view (review 12-08: the buzzer belongs in v0). [TEAM] perception_hw.yaml:
+# tag 0 = buzzer, flat on the table, button 10 cm along the tag's "down". Tag size 0.05 and yaw 90 deg [ASSUMED].
+distractors:
+  - {name: buzzer, kind: buzzer, tag_xy: [0.257, 0.247], tag_yaw_deg: 90.0, tag_black: 0.05,
+     tag_texture: aruco_4x4_50_id0.png, button_dist: 0.10,
+     plate_look: {color: [0.55, 0.40, 0.25], roughness: 0.8}, button_look: {color: [0.85, 0.05, 0.45], roughness: 0.3}}
+real_episode: real_ref   # the team's real run real_team_001 (data.npz, meta.json): NOT included, see the README

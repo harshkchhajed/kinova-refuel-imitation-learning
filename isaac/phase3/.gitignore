@@ -1,0 +1,4 @@
+out/
+.nfs*
+*.pyc
+__pycache__/

@@ -1,0 +1,13 @@
+# v4: the other real pair: cap 3 (tag 3, 30 mm) + dock 4 (yellow lock_4, bore r 42.3 mm, tag 4, 50 mm).
+# Still ONE dock. ASSUMED: same port entry and dock layout as dock 2, cap 3 same colours as cap 1,
+# mass scaled by CAD volume (1066.8 / 572.1 cm3 x 0.1 kg), lock_4 keyway also at lock +y.
+cap:
+  obj: assets/meshes/cap_3_weld.obj
+  mass: 0.186
+tags:
+  cap_tag: {id: 3, black: 0.030, texture: aruco_4x4_50_id3.png}
+  dock_tag: {id: 4, black: 0.050, texture: aruco_4x4_50_id4.png}
+dock:
+  lock_obj: assets/meshes/lock_4_w.obj
+  lock_look: {color: [0.92, 0.72, 0.05], roughness: 0.5}
+  bore_radius: 0.0423

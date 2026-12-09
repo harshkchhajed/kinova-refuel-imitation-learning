@@ -1,0 +1,9 @@
+.nfs*
+out/job*.sh
+out/*.log
+out/*/logs/
+out/**/*.npz
+out/*/refuel_scene.usd
+out/*/render/*.png
+*.pyc
+__pycache__/

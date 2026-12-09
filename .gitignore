@@ -1,0 +1,27 @@
+# Run outputs, logs, scenes
+out/
+out_*/
+*.log
+*.usd
+*.npz
+__pycache__/
+*.pyc
+.pytest_cache/
+.nfs*
+
+# Inputs you supply locally; never commit them
+real_ref
+**/assets/cad
+**/assets/meshes
+**/models/fuel_parts
+**/models/look_real
+gazebo/worlds/scene_*
+env/
+
+# Fit outputs from real frames (tools/fit_*.py)
+**/tools/*_fit.json
+**/tools/wrist_f_fit.txt
+
+# Tool state
+.swarm/
+ruvector.db

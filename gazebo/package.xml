@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>kinova_refuel_sim</name>
+  <version>0.1.0</version>
+  <description>Humble / Gazebo Fortress physics sim of the course refuel scene (Kinova Gen3 Lite + 2F, wrist D405, docks, caps with ArUco tags) for phase1-sim2real</description>
+  <maintainer email="maintainer@example.com">Harsh Chhajed</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>kortex_bringup</exec_depend>
+  <exec_depend>kinova_gen3_lite_moveit_config</exec_depend>
+  <exec_depend>moveit_configs_utils</exec_depend>
+  <exec_depend>ros_gz_sim</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

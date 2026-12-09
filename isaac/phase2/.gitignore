@@ -1,0 +1,17 @@
+out/job*.sh
+out/*.log
+out/*/logs/
+out/*/refuel_scene.usd
+out/*/render/*.png
+out/*/dev_episodes/
+out/*/episodes/*/wrist/
+out/*/episodes/*/ext/
+out/*/episodes/_sim_truth/
+*.pyc
+__pycache__/
+out/*/videos/
+out/*/episodes/_videos/
+out/*/episodes_lag2_ref/
+out/*/smoke_episodes/
+out/*/dev*_episodes/
+out/*/dev*_forced/

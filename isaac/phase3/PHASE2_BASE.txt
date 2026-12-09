@@ -1,0 +1,85 @@
+2026-12-08 17:47:27
+phase2 has no git repo; md5 of the copied phase2 files:
+16e74cb3f7d8586d961ae0a559feb236  ./build_scene.py
+d5efd062ab9918edfa3a0a75699d4c63  ./common.py
+342336c676a13b140c4d45b4b620e1b3  ./contact_steps.py
+d0e7024edc3d5f04300f04826a2467f2  ./drive_diag.py
+a70b0b992b0ac38e4cc1f037146abd0a  ./env/assets_md5.txt
+01bbb399d58eccc9f28da31e07b51c52  ./env/env6_conda_explicit.txt
+06f6ef50db6578e3e7ff5969167769d2  ./env/env6_pip_freeze.txt
+0fb0d878df916eff8c3b11031f2154eb  ./env/system.txt
+e5c6b5a5f0d56ed80a8c5f4705752c0b  ./expert.py
+cb17f1766b50333d9120210428f753d3  ./fk.py
+4b913164673f696d1c2732d6e300b26c  ./.gitignore
+bf5f51bbe7db88e25cfb365c81d2d07d  ./insertion_check.py
+db41490b3e4dc4343eb6709a469ecfc5  ./jobs/dev1.sh
+23336ee93149617e21091d3ba70fd9a9  ./jobs/dev2.sh
+5f3660e9c9ba1b0bfc1b2ed5a60e790d  ./jobs/dev3.sh
+4b6a2b8ac88c01a49c5bec8e8cbec92e  ./jobs/dev4.sh
+28e865c275c71504863d75e461f3d718  ./jobs/dev5.sh
+cd128aa6c7c62e28cdfce0f98e0ea7bb  ./jobs/dev6.sh
+d4ce824961a5d85386a9f0ad4c8554b5  ./jobs/probe_render.sh
+cc9d47863368d3d1015b558cacec6f8a  ./jobs/rec10b.sh
+8a3f6997d8ecf301c8f2e2dce8ce2452  ./jobs/rec10.sh
+d0ac6f0e2cf1dd2059d17ab560baf4cd  ./jobs/smoke_rec.sh
+53db753404dc8cb20c7f63623dd62f6d  ./jobs/video1.sh
+096b74079a7cfa147d08d4c1358c9cec  ./jobs/video_dev5_dev6.sh
+1674cad8c0f055f946e6528fd90e0352  ./jobs/videos.sh
+5bd1e488e5c3c4f80b345a116d2849ad  ./p2lib.py
+e4b8dc66f7918679f362a10d2c13a9f3  ./PHASE1_BASE.txt
+260d3ba097377b22c4f3f498d70deaf5  ./PHASE2_BASE.txt
+62042dbdf461b8a3c613e8ca200f1a47  ./physics_check.py
+b21d1371168e32497b9667aebad862d2  ./push_check.py
+d19aec275a3840de08be1bd522b28abb  ./README.md
+18849fffa89518d78af7e2f2e1435f86  ./real_ref/data.npz
+5fe12720d0e56cedca6c806b7e640669  ./real_ref/meta.json
+860dd622c47890110c19f03405fe6c99  ./recorder.py
+2741f3db3672a0688b421af93b970084  ./render_check.py
+b69216234203460a21cf6d5e1ff57d78  ./run_all.sh
+082be2ae0b515be2fb98de1b1e9ca11f  ./run.sh
+a5664982ba7c5e2127c08087793e2fc9  ./scene_cfg.yaml
+5a6daa472bd9775fb2ce955645259e42  ./scene_checks.py
+00c30d9f3a1af2d22d226ad2908df9f1  ./tools/bore_overlap_sheet.py
+53b0f13ebd5bba59bdcebbab491efc04  ./tools/bore_sections.py
+e5f4a531a9cf5f1af7059499b5aa6be5  ./tools/cap_lock_overlap.py
+f6e0547457b612f89347ba983fc9a7aa  ./tools/compare_tags.py
+875fa7ee48488d24275e920a7d3eba65  ./tools/contact_sheet.py
+cdc74c073b94a0a76a5bd62f2f334032  ./tools/episode_stats.py
+393954ac5985bee4caa2771ca433d22d  ./tools/exit_from_log.sh
+414c3c84b1f6a85297f058a4386fc147  ./tools/export_colliders.py
+4bb44c3daa946ef44b8a115bab13798e  ./tools/ext_cam_fit.json
+681af17e293d2ceb40cef2d4fef48eaf  ./tools/fit_ext_cam.py
+30224dbb1d00492f9b0d9b6d7a28d903  ./tools/fit_inhand.py
+cca440d19c2939c33b596a2f5c68c84e  ./tools/fit_wrist_cam.py
+b3655841da93791ce5f609075f1cb7a3  ./tools/fit_wrist_f.py
+cb17f1766b50333d9120210428f753d3  ./tools/fk.py
+ee79bca83df48e349daf61d04f5e6e55  ./tools/format_check.py
+6cc60532783867ab1d69fcd8dbb16f3f  ./tools/freeze_env.sh
+0ca6339f1a9c78ee562a1b2b6cb0da0f  ./tools/inhand_fit.json
+0e380444df58f17e4a9335fc72fe74f6  ./tools/lerobot_adapter.py
+f1731dfd78c9d4402de7e08397e6bbfc  ./tools/make_sheets.py
+8cac0554266e1f5a303f8473a30d2209  ./tools/make_textures.py
+b68fccad0cc8d1837525cfe639394611  ./tools/prep_meshes.py
+d8027174497f6fa98990c4cdfd1c79c7  ./tools/probe_gpu1_readback.py
+5c9074288d754be4a065552af8c29619  ./tools/render_gpu2.sh
+5f14559edeede1a8e90bc342c859c91a  ./tools/render_probe.py
+98469f357e33963ab41bef36a65a2b2e  ./tools/replay_video.py
+f05c898bad37eba6a2b23a5eede2fcc6  ./tools/resync_phase1.sh
+dbc889d08fdfd304ceb8e8dc1e819dac  ./tools/run_diag_final.sh
+67a1d5b7ee6dc493f0d9f0ea240f132e  ./tools/run_diag.sh
+165cd2d83d25cf84ee93dcccf8f884f4  ./tools/wrist_cam_fit.json
+94fca3187fb180a5b49dbbb780561ebb  ./tools/wrist_f_fit.txt
+a7e935dbc0977025cf00ae53a8cf8b77  ./versions/v1_lighting.yaml
+a820e5b8d0768e95205a74e480044b84  ./versions/v2_materials.yaml
+e2dbfe579a2ffb7d04f913181d23b69d  ./versions/v3_dock_pose.yaml
+21cb5a1f80bda4aee2024143d3958f06  ./versions/v4_cap3_dock4.yaml
+b83d91a3c4edba2995cb36148fde4df5  ./versions/v5_clutter.yaml
+b49a9c24a24b2f079cac7c85ebbea2cc  ./versions/v6_camera_noise.yaml
+# note (phase 3 builder): copied while the phase 2 recorder tick fix was in progress. At copy time the phase 2
+# smoke run (out/v0_real/logs/smoke_rec.log, 17:35) printed lag 0 and sim dt per frame 0.1. Phase 3 keeps its own copy
+# of expert.py's Ep.substep / tick / render_frame in p3env.py (marked "COPY expert.py"): re-sync those and recorder.py
+# when the owner confirms the phase 2 fix.
+# re-sync 2026-12-08 18:03 (owner: phase 2 recorder timing fixed and smoke-tested): rsync of recorder.py, expert.py,
+# run.sh, scene_checks.py from phase2. Only recorder.py differed (ffmpeg -nostdin, stdin DEVNULL, timeout). expert.py
+# substep / tick / render_frame and scene_checks.step_lagtest (12 physics steps before warm-up) were already identical
+# to the copy in p3env.py.

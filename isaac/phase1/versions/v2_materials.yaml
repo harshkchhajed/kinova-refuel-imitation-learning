@@ -1,0 +1,12 @@
+# v2: different surfaces: dark textured wood table, tiled floor, blue-grey walls, blue box, grey panel, black cabinet.
+table:
+  look: {color: [0.12, 0.07, 0.04], roughness: 0.35}
+  top_texture: {texture: tex_wood_dark.png, wrap: repeat, repeat: [3, 4], roughness: 0.35}
+room:
+  wall_look: {color: [0.50, 0.60, 0.70], roughness: 0.9}
+  floor_look: {texture: tex_floor_tiles.png, wrap: repeat, repeat: [20, 20], roughness: 0.7}
+  props:
+    - {lo: [-0.95, -1.25, -0.763], hi: [-0.35, -0.75, 1.10], look: {color: [0.03, 0.03, 0.03], roughness: 0.3}}
+dock:
+  box: {look: {color: [0.20, 0.35, 0.75], roughness: 0.6}}
+  panel: {look: {color: [0.55, 0.55, 0.55], roughness: 0.8}}

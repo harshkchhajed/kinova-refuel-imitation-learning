@@ -1,0 +1,11 @@
+# v5: distractors that stay clear of the cap (0.42, -0.17) -> dock (0.65, -0.16) corridor:
+# cap 3 lying on its side, the buzzer (tag 0 at [0.257, 0.247], button 10 cm along the tag's -y), three boxes.
+distractors:
+  - {name: cap3_lying, kind: mesh, obj: assets/meshes/cap_3_weld.obj,
+     pos: [0.06, 0.42, -0.003], rpy_deg: [90.0, 0.0, 20.0], look: {color: [0.52, 0.54, 0.57], roughness: 0.5}}
+  - {name: buzzer, kind: buzzer, tag_xy: [0.257, 0.247], tag_yaw_deg: 90.0, tag_black: 0.05,
+     tag_texture: aruco_4x4_50_id0.png, button_dist: 0.10,
+     plate_look: {color: [0.55, 0.40, 0.25], roughness: 0.8}, button_look: {color: [0.85, 0.05, 0.45], roughness: 0.3}}
+  - {name: box_red, kind: box, lo: [0.12, -0.48, -0.043], hi: [0.20, -0.40, 0.037], look: {color: [0.75, 0.10, 0.08]}}
+  - {name: box_green, kind: box, lo: [0.52, 0.22, -0.043], hi: [0.60, 0.30, 0.077], look: {color: [0.10, 0.55, 0.20]}}
+  - {name: box_yellow, kind: box, lo: [-0.18, -0.38, -0.043], hi: [-0.10, -0.30, 0.017], look: {color: [0.85, 0.75, 0.10]}}

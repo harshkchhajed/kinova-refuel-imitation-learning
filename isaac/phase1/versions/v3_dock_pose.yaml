@@ -1,0 +1,8 @@
+# v3: dock moved and turned inside the reachable range: port entry x 0.62, y -0.23 (from 0.647, -0.161),
+# yaw -15 deg (port axis turned toward the robot base); box shrunk. The real joint angles of the 4 moments
+# no longer line up with this dock: the renders show that offset on purpose.
+dock:
+  port_entry: [0.62, -0.23, 0.344]
+  yaw_deg: -15.0
+  box: {u: [0.0, 0.11], v: [-0.20, 0.30]}
+  panel: {v: [-0.12, 0.22]}

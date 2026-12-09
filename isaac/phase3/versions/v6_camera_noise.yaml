@@ -1,0 +1,10 @@
+# v6: calibration error, same scene as v0: wrist hand-eye +3 mm on each axis and +-1 deg (camera_link rpy),
+# side camera moved ~5 cm (x +3.5, y -3.5, z +2 cm) and turned (yaw +3, pitch -2 deg).
+cameras:
+  wrist:
+    hand_eye_t: [-0.05780, 0.01203, 0.05191]
+    hand_eye_perturb_rpy_deg: [1.0, -1.0, 1.0]
+  side:
+    pos: [-0.2111, 1.0852, 0.166]
+    yaw_deg: -57.83
+    pitch_deg: 13.55

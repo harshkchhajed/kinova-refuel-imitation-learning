@@ -1,0 +1,72 @@
+# Adapted from kortex_description (Kinova's ros2_kortex, BSD license).
+# Copy of kortex_description arms/gen3_lite/6dof/config/ros2_controllers.yaml for the Fortress refuel sim.
+# Only change: the gripper is a forward position controller that keeps its command; kinova_refuel_sim
+# sim_gripper_action serves /gen3_lite_2f_gripper_controller/gripper_cmd on top of it (the stock
+# GripperActionController drops the command on a stall, so a sim friction grasp lets go).
+# Sim change 2: JTC constraints stopped_velocity_tolerance 0.02 / goal_time 2 / goal 0.02 rad per joint (stock 0.0 makes a
+#   goal wait ~100 s for exactly zero velocity, so service calls time out).
+controller_manager:
+  ros__parameters:
+    update_rate: 1000
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    joint_trajectory_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+    twist_controller:
+      type: picknik_twist_controller/PicknikTwistController
+    fault_controller:
+      type: picknik_reset_fault_controller/PicknikResetFaultController
+    gen3_lite_2f_gripper_controller:
+      type: position_controllers/JointGroupPositionController
+joint_trajectory_controller:
+  ros__parameters:
+    joints:
+    - joint_1
+    - joint_2
+    - joint_3
+    - joint_4
+    - joint_5
+    - joint_6
+    command_interfaces:
+    - position
+    state_interfaces:
+    - position
+    - velocity
+    state_publish_rate: 100.0
+    action_monitor_rate: 20.0
+    allow_partial_joints_goal: false
+    constraints:
+      stopped_velocity_tolerance: 0.02
+      goal_time: 2.0
+      joint_1:
+        goal: 0.02
+        trajectory: 0.0
+      joint_2:
+        goal: 0.02
+        trajectory: 0.0
+      joint_3:
+        goal: 0.02
+        trajectory: 0.0
+      joint_4:
+        goal: 0.02
+        trajectory: 0.0
+      joint_5:
+        goal: 0.02
+        trajectory: 0.0
+      joint_6:
+        goal: 0.02
+        trajectory: 0.0
+twist_controller:
+  ros__parameters:
+    joint: tcp
+    interface_names:
+    - twist.linear.x
+    - twist.linear.y
+    - twist.linear.z
+    - twist.angular.x
+    - twist.angular.y
+    - twist.angular.z
+gen3_lite_2f_gripper_controller:
+  ros__parameters:
+    joints:
+    - right_finger_bottom_joint

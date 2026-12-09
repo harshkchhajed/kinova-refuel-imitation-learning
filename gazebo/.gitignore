@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+worlds/scene_[0-9]*.sdf
+worlds/scene_[0-9]*.json
+models/look_real/

@@ -1,0 +1,1 @@
+1ee9e9592c0ed580a7845c76d9ed175f004fec14 phase1 commit re-synced 2026-12-08 15:54:19 (git archive | rsync, out/ excluded; scene rebuilt in phase2/out)

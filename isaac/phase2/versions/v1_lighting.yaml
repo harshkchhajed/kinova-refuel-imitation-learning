@@ -1,0 +1,5 @@
+# v1: different light rig: dim warm dome, low warm sun-like key light from the robot's right -> hard shadows.
+lighting:
+  dome_intensity: 250.0
+  dome_color: [1.0, 0.82, 0.62]
+  key: {type: distant, intensity: 2500.0, angle: 0.3, rpy_deg: [40.0, -30.0, 0.0], color: [1.0, 0.78, 0.55]}
