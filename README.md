@@ -9,7 +9,7 @@ randomized demonstrations for a hybrid policy.
 
 ## How the project went
 
-I started from the course team's vision-based pipeline (ArUco tags + position-based visual servoing) and found
+I started from the vision-based pipeline of my friend Harsh Shah's course team (ArUco tags + position-based visual servoing) and found
 its failure modes on the real robot:
 
 - On the 12-07 real demos, the wrapper around the pipeline opened the gripper before every pick (a stale closed
@@ -101,7 +101,7 @@ The fuel-part CAD, the Kinova robot model, the team's pipeline and every real re
 - Needs a real recording in the team's `ep_record` format: phase 1 checks, the phase 2 expert and the phase 3 setup
   replay real joint angles from `real_ref/data.npz` (keys `t`, `t_sim`, `qpos` [T, 7], `phase`, `phases`; 10 Hz).
   Phases 2 and 3 read their own `real_ref/` and `assets/meshes/`: symlink them from phase 1.
-- Needs the ROS 2 package `refuel_grasp_hw` from the course team's repository (the `ra` skills, `arm_services`,
+- Needs the ROS 2 package `refuel_grasp_hw` from the team's repository (the `ra` skills, `arm_services`,
   `episode_recorder`): the Gazebo batch scripts, data engine and ACT evaluation call it. It is not included, so
   `gazebo/` is reference code.
 
@@ -177,8 +177,8 @@ regenerates the procedural textures for the `--look real` demo scenes.
 - Fuel-part CAD and every mesh or size table derived from it (`models/fuel_parts`, `assets/cad`, `assets/meshes`):
   not mine to publish. Renders and some dimensions in the READMEs show the parts.
 - Kinova URDF, meshes and USD: get them from Kinova (above).
-- Everything in the course team's repository (`refuel_grasp_hw`: perception, the `ra` skills, `arm_services`, the
-  episode recorder, the payload check). It is not mine alone to publish.
+- Everything in the team's repository (`refuel_grasp_hw`: perception, the `ra` skills, `arm_services`, the
+  episode recorder, the payload check). It is not mine to publish.
 - All real data: the team's real recording (`real_ref/`), real camera frames, comparison sheets that show real
   frames, and the fit output files computed from those frames. The fitted numbers themselves are kept in
   `scene_cfg.yaml`, tagged `[FIT]`.
@@ -186,8 +186,9 @@ regenerates the procedural textures for the `--look real` demo scenes.
 
 ## Credits
 
-- Author: Harsh Chhajed.
-- The vision-based pipeline (ArUco + PBVS) and the real-robot setup belong to the author's course team. Parameters
+- Author: Harsh Chhajed. Co-author: Harsh Shah ([@hds3304](https://github.com/hds3304)).
+- The vision-based pipeline (ArUco + PBVS) and the real-robot setup belong to my friend Harsh Shah's course team:
+  Anshul Raje, Shreehan S Kate, Harsh Shah and Eda Guven. This project adapts their pipeline for simulation and imitation learning. Parameters
   marked `[TEAM]`, `[REAL]` or `[FIT]` in the Isaac `scene_cfg.yaml` files (hand-eye calibration, tag layout, joint angles,
   gripper values, phase timings) and the wrist-camera mount in `gazebo/urdf/gen3_lite_refuel.urdf.xacro` came from
   the team's lab setup and their recorded run.
